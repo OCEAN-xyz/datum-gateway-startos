@@ -1,10 +1,17 @@
 import { FileHelper, z } from '@start9labs/start-sdk'
-import { dataDir, knotsCookie, stratumPort, uiPort } from '../utils'
+import {
+  dataDir,
+  knotsCookie,
+  stratumPort,
+  stratumV2Port,
+  uiPort,
+} from '../utils'
 import { sdk } from '../sdk'
 
 const optString = z.string().optional().catch(undefined)
 const optNumber = z.number().optional().catch(undefined)
 const optBoolean = z.boolean().optional().catch(undefined)
+const sv2AuthorityKeyFile = '/root/datum_sv2_authority.key'
 
 const bitcoindShape = z.looseObject({
   // Enforced
@@ -50,6 +57,26 @@ const miningShape = z.looseObject({
   coinbase_unique_id: optNumber,
 })
 
+const stratumV2Shape = z
+  .looseObject({
+    listen_addr: z.literal('').catch(''),
+    listen_port: z.literal([0, stratumV2Port]).catch(stratumV2Port),
+    max_clients_per_thread: optNumber,
+    max_threads: optNumber,
+    max_clients: optNumber,
+    max_channels_per_connection: optNumber,
+    authority_key_file: z
+      .literal(sv2AuthorityKeyFile)
+      .catch(sv2AuthorityKeyFile),
+    certificate_validity_hours: optNumber,
+    require_address_usernames: optBoolean,
+  })
+  .catch({
+    listen_addr: '',
+    listen_port: stratumV2Port,
+    authority_key_file: sv2AuthorityKeyFile,
+  })
+
 const apiShape = z.looseObject({
   // Enforced
   listen_port: z.literal(uiPort).catch(uiPort),
@@ -89,6 +116,7 @@ const datumShape = z.looseObject({
 const diskShape = z.looseObject({
   bitcoind: bitcoindShape.catch(bitcoindShape.parse({})),
   stratum: stratumShape.catch(stratumShape.parse({})),
+  stratum_v2: stratumV2Shape,
   mining: miningShape.catch(miningShape.parse({})),
   api: apiShape.catch(apiShape.parse({})),
   logger: loggerShape.catch(loggerShape.parse({})),
@@ -114,6 +142,7 @@ const stratumFormShape = stratumShape
 const formShape = z.looseObject({
   bitcoind: bitcoindShape.catch(bitcoindShape.parse({})),
   stratum: stratumFormShape.catch(stratumFormShape.parse({})),
+  stratum_v2: stratumV2Shape,
   mining: miningShape.catch(miningShape.parse({})),
   api: apiShape.catch(apiShape.parse({})),
   logger: loggerShape.catch(loggerShape.parse({})),

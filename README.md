@@ -48,11 +48,11 @@ One image, built here from upstream's source, and one subcontainer.
 
 One volume, plus a read-only view of the Bitcoin node's.
 
-| Volume | Mount Point | Purpose                                            |
-| ------ | ----------- | -------------------------------------------------- |
-| `main` | `/root`     | `data/datum_gateway_config.json`, and any log file |
+| Volume | Mount Point | Purpose                                                                               |
+| ------ | ----------- | ------------------------------------------------------------------------------------- |
+| `main` | `/root`     | `data/datum_gateway_config.json`, the SV2 authority key, and any log file stored here |
 
-Only Bitcoin's `public` volume, which holds a copy of its RPC cookie, is mounted **read-only** at `/mnt/knots` — not its data directory or wallets, and no credential is stored anywhere in this package.
+The package reads Bitcoin’s RPC cookie from Bitcoin’s `public` volume, mounted **read-only** at `/mnt/knots`.
 
 ## File Models
 
@@ -62,7 +62,7 @@ One model, and it is the whole of the gateway's configuration.
 | -------------------------------- | ------ | ----------------------- | ------------------------------------ |
 | `data/datum_gateway_config.json` | JSON   | Yes — `FileHelper.json` | Every init, `main`, and every action |
 
-**Enforced** — rewritten to a fixed value whenever the package writes the file: `bitcoind.rpccookiefile`, `stratum.listen_addr` and `listen_port`, `api.listen_addr` and `listen_port`, and `logger.log_to_stderr`. `bitcoind.rpcuser` and `bitcoind.rpcpassword` are modelled as "must be absent" and deleted if present — authentication is the cookie. `stratum.trust_proxy` is too, so the stratum server never accepts PROXY protocol headers: nothing on StartOS forwards miner connections with one.
+**Enforced** — rewritten to a fixed value whenever the package writes the file: `bitcoind.rpccookiefile`, `stratum.listen_addr` and `listen_port`, `stratum_v2.listen_addr` and `stratum_v2.authority_key_file`, `api.listen_addr` and `listen_port`, and `logger.log_to_stderr`. `bitcoind.rpcuser` and `bitcoind.rpcpassword` are modelled as "must be absent" and deleted if present — authentication is the cookie. `stratum.trust_proxy` is too, so the stratum server never accepts PROXY protocol headers: nothing on StartOS forwards miner connections with one.
 
 **Derived:** `bitcoind.rpcurl` is written by `main` from the node's own binding on every start. While Bitcoin is absent the key is omitted rather than filled with a dead address, so the connection fails honestly and heals when the node returns.
 
@@ -88,16 +88,15 @@ Datum also needs the node to push it new blocks, which the node will not do unle
 
 ## Network Access and Interfaces
 
-Two interfaces: one for you, one for your miners.
+The dashboard and both mining protocols have separate interfaces.
 
-| Interface      | Id        | Type | Port  | Description                 |
-| -------------- | --------- | ---- | ----- | --------------------------- |
-| Web UI         | `ui`      | ui   | 7152  | The Datum Gateway dashboard |
-| Stratum Server | `stratum` | api  | 23334 | Where ASICs connect         |
+| Interface         | Id           | Type | Port  | Description                 |
+| ----------------- | ------------ | ---- | ----- | --------------------------- |
+| Web UI            | `ui`         | ui   | 7152  | The Datum Gateway dashboard |
+| Stratum Server    | `stratum`    | api  | 23334 | Where ASICs connect         |
+| Stratum V2 Server | `stratum-v2` | api  | 23335 | SV2 miners and proxies      |
 
-Both are bound on their own hosts — `main` and `mining` — so the dashboard and the miner-facing endpoint can be exposed independently. The stratum binding is plain TCP with no TLS, which is what stratum clients expect.
-
-Stratum uses port 23334.
+The dashboard uses host `main`. Both miner interfaces use host `mining`. Stratum V1 uses plain TCP. Stratum V2 uses Noise over TCP and authenticates the gateway with its authority key. The **Enable Stratum V2** switch sets `stratum_v2.listen_port` to `23335` when on and `0` when off. Turning it off disables the listener and removes its interface. On initialization, the package resets any previously configured nonzero port to `23335`.
 
 The Web UI listener also serves upstream's JSON API when **Enable JSON API** is on in the API action (the upstream default). For example, `GET /v1/stratum_server_info` returns subscription counts and estimated hashrate in TH/s. Most statistics are unauthenticated; `/v1/stratum_client_list` and `/v1/configuration` require HTTP Digest authentication as `admin`. Configuration writes additionally require `api.modify_conf` (disabled by upstream default) and the startup-specific CSRF token. Disabling the JSON API leaves the HTML dashboard, its statistics-based health checks, and `/NOTIFY` available. See the [upstream JSON API reference](https://github.com/OCEAN-xyz/datum_gateway/blob/v0.5.0beta/doc/json_api.md).
 
@@ -111,15 +110,16 @@ Once all three are done the gateway can mine through OCEAN by default, or solo i
 
 ## Actions
 
-Eight actions. Six configure the gateway, one sets the password, and one is driven by a task.
+Nine actions. Seven configure the gateway, one sets the password, and one is driven by a task.
 
-### Config — Mining, Datum, Stratum, Bitcoin RPC, API, Logger
+### Config — Mining, Datum, Stratum, Stratum V2, Bitcoin RPC, API, Logger
 
-Six actions grouped under Config, each writing its own section of the config file. All are runnable running or stopped, all are pre-filled from the current file, all are safe to re-run, and all cost seconds plus a restart.
+Each action under Config writes its own section of the config file. The actions are available while running or stopped, pre-fill from the current file, and trigger a restart when the running configuration changes.
 
 - **Mining Settings** carries the payout address and the coinbase tags. The address is the one field that must be set for the gateway to be useful.
 - **Datum** chooses between requiring collaborative reward sharing, preferring it, or never sharing — see [File Models](#file-models) for how that maps onto upstream's two fields — along with the pool's host, port, and public key. Defaults here point at OCEAN; changing them switches pool or moves to solo mining.
 - **Stratum** tunes what miners see: client limits, variable difficulty, the stale-share window, miner fingerprinting, and per-username payout splitting.
+- **Stratum V2 Server Settings** writes `stratum_v2`. When enabled, SV2 listens on all container addresses on port 23335. The package writes `stratum_v2.listen_addr` as an empty string, just as it does for V1. It allows 4 threads, 128 clients per thread, 512 total clients counting connections and open channels, and 64 channels per connection. The gateway stores its authority key at `/root/datum_sv2_authority.key` on the persistent `main` volume. Certificates last 24 hours and renew at half life. Address-based usernames are optional. Difficulty, idle timeouts and fingerprinting come from `stratum`.
 - **Bitcoin RPC settings** carries the template refresh interval.
 - **API** controls whether the JSON API is enabled, and whether to allow insecure dashboard authentication, which some browsers require and which lowers the login's security.
 - **Logger** carries console and file log levels and the log file path.
@@ -163,13 +163,13 @@ Four checks. Two report health; two report numbers.
 
 **The last two never fail.** They exist to surface operating figures — how many miners are connected, and what they are producing — on the service page rather than requiring the dashboard to be open. When the value cannot be read they still report success, with a message saying so, because an unreadable statistic is not a fault.
 
-**`stratum-interface` is the one to watch if miners cannot connect.** It is separate from the dashboard check because the two ports are independent: the dashboard can be up while the stratum listener is not.
+**`stratum-interface` checks the V1 listener on port 23334.** For SV2 connections and open channels, use the dashboard’s **SV2** tab.
 
 ## Backups and Restore
 
 The `main` volume is copied wholesale — `sdk.Backups.ofVolumes('main')`. No dump step and nothing excluded.
 
-- **Included:** the config file, and with it the payout address, the pool settings, and the dashboard password.
+- **Included:** the config file with the payout address, pool settings and dashboard password. The backup includes the SV2 authority key once the gateway has created it. Restoring that key preserves the identity miners have pinned.
 - **Restore:** complete, and no task is raised, because the password and address arrive with the backup. Bitcoin's notify and reservation settings are not part of this package's backup — if the restored server's Bitcoin node does not carry them, the task raises again there.
 
 ## Limitations and Differences
@@ -178,7 +178,7 @@ The `main` volume is copied wholesale — `sdk.Backups.ofVolumes('main')`. No du
 2. **Bitcoin must be configured to notify the gateway and reserve coinbase space**, which is a change to Bitcoin's own settings, requested as a task on that service.
 3. **Reward sharing is presented as one choice, not two fields.** The underlying pool host and pooled-mining flag are derived from it.
 4. **Mining cannot start until the payout address is set**, by design rather than by defaulting to an address the package chose.
-5. **The stratum endpoint is plain TCP.** There is no TLS option, which matches what ASIC firmware expects.
+5. **Stratum transport depends on the protocol.** V1 uses plain TCP and V2 uses Noise over TCP.
 6. **No riscv64 build.** x86_64 and aarch64 only.
 
 ---
@@ -203,10 +203,12 @@ dependencies:
 interfaces:
   ui: { type: ui, port: 7152 }
   stratum: { type: api, port: 23334 }
+  stratum-v2: { type: api, port: 23335 } # available when Enable Stratum V2 is on
 actions:
   - mining-config
   - datum-config
   - stratum-config
+  - stratum-v2-config
   - bitcoind-config
   - api-config
   - logger-config

@@ -1,18 +1,19 @@
-FROM debian:bookworm-slim AS build
+FROM debian:trixie-slim AS build
 
 RUN apt update && \
     apt-get install -y build-essential cmake curl libmicrohttpd-dev libjansson-dev \
-                       libcurl4-openssl-dev libgcrypt20-dev libsodium-dev \
-                       netcat-traditional pkg-config
+                       libcurl4-openssl-dev libgcrypt20-dev libsodium-dev libsecp256k1-dev \
+                       netcat-traditional pkg-config git
 
 ADD ./datum_gateway /parent_dir/datum_gateway
 WORKDIR /parent_dir/datum_gateway
-RUN BITCOIN_GENBUILD_NO_GIT=1 cmake . && make
+RUN git status
+RUN cmake -DDATUM_SV2_BACKEND=c . && make
 
-FROM debian:bookworm-slim AS final
+FROM debian:trixie-slim AS final
 
 RUN apt update && \
-     apt-get install -y curl netcat-traditional libmicrohttpd12 libjansson4 libsodium23
+     apt-get install -y curl netcat-traditional libmicrohttpd12 libjansson4 libsodium23 libsecp256k1-dev
 
 WORKDIR /root
 

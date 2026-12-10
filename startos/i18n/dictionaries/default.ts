@@ -117,6 +117,21 @@ const dict = {
   'Enable JSON API': 281,
   'Expose JSON endpoints on the Web UI interface. Most statistics do not require authentication. Disabling this leaves the dashboard and block notifications available.': 282,
 
+  // Stratum V2
+  'Stratum V2 Server': 300,
+  'Connect Stratum V2 miners here.': 301,
+  'Stratum V2 Server Settings': 302,
+  'Configure the SV2 listener, client limits and authentication. SV2 shares difficulty, idle timeouts and miner fingerprinting with Stratum V1.': 303,
+  'Enable Stratum V2': 306,
+  'Accept Stratum V2 connections on port 23335.': 307,
+  'Connections and open mining channels both count toward this limit.': 308,
+  'Maximum Channels per Connection': 309,
+  'A proxy can open a separate channel for each miner.': 310,
+  'Certificate Validity (Hours)': 313,
+  'Handshake certificates renew automatically halfway through their validity period.': 314,
+  'Require Bitcoin Address Usernames': 315,
+  'Only accept a Bitcoin address for this network, optionally followed by .worker. Use with Pool Pass Full Users when serving other people’s miners.': 316,
+
   // common
   'Must be alphanumeric.': 1000,
 } as const

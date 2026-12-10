@@ -1,9 +1,12 @@
+import { configJson } from './fileModels/datum_gateway_config.json'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {
   stratumHostId,
   stratumInterfaceId,
   stratumPort,
+  stratumV2InterfaceId,
+  stratumV2Port,
   uiHostId,
   uiInterfaceId,
   uiPort,
@@ -49,5 +52,27 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   })
   const stratumReceipt = await stratumMultiOrigin.export([stratum])
 
-  return [uiReceipt, stratumReceipt]
+  const sv2Port = await configJson
+    .read((c) => c.stratum_v2.listen_port)
+    .const(effects)
+  if (sv2Port === 0) return [uiReceipt, stratumReceipt]
+
+  const sv2Origin = await stratumMulti.bindPort(stratumV2Port, {
+    protocol: null,
+    addSsl: null,
+    preferredExternalPort: stratumV2Port,
+    secure: { ssl: false },
+  })
+  const sv2 = sdk.createInterface(effects, {
+    name: i18n('Stratum V2 Server'),
+    id: stratumV2InterfaceId,
+    description: i18n('Connect Stratum V2 miners here.'),
+    type: 'api',
+    masked: false,
+    schemeOverride: { ssl: null, noSsl: 'stratum2+tcp' },
+    username: null,
+    path: '',
+    query: {},
+  })
+  return [uiReceipt, stratumReceipt, await sv2Origin.export([sv2])]
 })

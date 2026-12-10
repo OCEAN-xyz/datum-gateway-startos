@@ -117,6 +117,21 @@ export default {
     281: "Activer l'API JSON",
     282: "Expose les points d'accès JSON sur l'interface Web UI. La plupart des statistiques ne nécessitent pas d'authentification. La désactivation laisse le tableau de bord et les notifications de blocs disponibles.",
 
+    // Stratum V2
+    300: 'Serveur Stratum V2',
+    301: 'Connectez vos mineurs Stratum V2 à cette adresse.',
+    302: 'Réglages du serveur Stratum V2',
+    303: 'Réglez l’écoute, les limites de clients et l’authentification de SV2. SV2 utilise les mêmes réglages de difficulté, de délais d’inactivité et d’identification des mineurs que Stratum V1.',
+    306: 'Activer Stratum V2',
+    307: 'Accepter les connexions Stratum V2 sur le port 23335.',
+    308: 'Les connexions et les canaux de minage ouverts comptent tous dans cette limite.',
+    309: 'Nombre maximal de canaux par connexion',
+    310: 'Un proxy peut ouvrir un canal distinct pour chaque mineur.',
+    313: 'Durée de validité du certificat (heures)',
+    314: 'Les certificats de connexion sont renouvelés automatiquement à la moitié de leur durée de validité.',
+    315: 'Exiger une adresse Bitcoin comme nom d’utilisateur',
+    316: 'Seule une adresse Bitcoin de ce réseau, éventuellement suivie de .worker, est acceptée. Activez aussi « Envoyer les noms d’utilisateur complet » si vous hébergez les mineurs d’autres personnes.',
+
     // common
     1000: 'Doit être alphanumérique.',
   },

@@ -8,7 +8,7 @@
 ## What you get on StartOS
 
 - A **Web UI** interface (the Datum Gateway dashboard) for monitoring connected miners, hashrate, and share activity.
-- A **Stratum Server** interface that your ASICs point at to receive work.
+- A **Stratum Server** interface for V1 miners and a **Stratum V2 Server** interface for SV2 miners and proxies.
 - A pre-wired connection to a local **Bitcoin** node (cookie-authenticated, with the `blocknotify` and coinbase-reservation settings it needs requested as a task on Bitcoin) for block template generation.
 - A default configuration that pool-mines on OCEAN; switchable to another DATUM-supporting pool or solo mining through one action.
 
@@ -35,6 +35,8 @@ Configure each ASIC with:
 
 If you'd rather use a single payout address for every miner and put only worker names in your ASICs, run the **Datum** action and disable **Pool Pass Full Users**. The Bitcoin address from the **Mining Settings** action is then used for pool payouts.
 
+For an SV2 miner, select the SV2 protocol and use the address shown under **Stratum V2 Server**. The gateway listens on port `23335`. Copy the **Stratum V2 authority public key** from the gateway’s startup log into the miner’s authority key field. StartOS backs up the gateway’s secret key with the service so miners can still authenticate it after a restore.
+
 ### Dashboard
 
 Open the **Web UI** interface and log in with the admin password from setup. The dashboard shows connected stratum clients, estimated hashrate, and current pool state. Datum Gateway's health checks surface the same client-count and hashrate numbers on the service page.
@@ -48,6 +50,7 @@ Open the **Web UI** interface and log in with the admin password from setup. The
   - **never** — solo mining only; rewards from any block you find go to the **Bitcoin Address** in the Mining Settings action.
 - **Mining Settings** — payout Bitcoin address, primary/secondary coinbase tags, coinbase unique ID.
 - **Stratum Server Settings** — thread and client limits, vardiff tuning, stale-share window, miner fingerprinting, and **Username modifiers** for splitting shares across multiple Bitcoin addresses by percentage (per modifier, splits must sum to 100).
+- **Stratum V2 Server Settings** — use **Enable Stratum V2** to turn SV2 on or off. It is on by default and listens on all container addresses. You can also change the thread and client limits, channels per connection, and certificate lifetime. Enable **Require Bitcoin Address Usernames** with **Pool Pass Full Users** to require each miner to supply a Bitcoin address for this network, optionally followed by `.worker`.
 - **Bitcoin RPC settings** — how often Bitcoin sends updated templates.
 - **API** — **Enable JSON API** controls JSON endpoints on the Web UI interface and is enabled by default. Most statistics can be read without authentication, so limit Web UI access to trusted users. You can disable the JSON API without affecting the dashboard or Bitcoin block notifications. Toggle **Allow Insecure Authentication** if your browser (Safari) refuses to authenticate against the dashboard otherwise.
 - **Logger** — console and file log levels, optional log file path.

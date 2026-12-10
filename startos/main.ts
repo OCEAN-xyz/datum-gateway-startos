@@ -101,13 +101,20 @@ export const main = sdk.setupMain(async ({ effects }) => {
         trigger: sdk.trigger.cooldownTrigger(10000),
         fn: async () => {
           try {
-            const { stdout } = await datumSub.exec([
+            const { stdout: sv1 } = await datumSub.exec([
               'sh',
               '-c',
               `curl -s 127.0.0.1:7152 | grep -A1 "Total Work Subscriptions" | tail -n 1 | sed 's/[^0-9]*//g'`,
             ])
-            const num = stdout.toString().trim()
-            if (num) {
+            const { stdout: sv2 } = await datumSub.exec([
+              'sh',
+              '-c',
+              `curl -s 127.0.0.1:7152 | sed -n '/id="panel_sv2"/,/<\\/table>/p' | grep -A1 "Total Connections" | tail -n 1 | sed 's/[^0-9]*//g'`,
+            ])
+            const subscriptions = sv1.toString().trim()
+            const connections = sv2.toString().trim()
+            if (subscriptions || connections) {
+              const num = Number(subscriptions || 0) + Number(connections || 0)
               return {
                 result: 'success',
                 message: i18n('Connected Clients: ${num}', { num }),

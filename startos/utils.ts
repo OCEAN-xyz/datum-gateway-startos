@@ -8,6 +8,7 @@ import { sdk } from './sdk'
 
 export const uiPort = 7152
 export const stratumPort = 23334
+export const stratumV2Port = 23335
 
 export const dataDir = '/data'
 export const knotsMountpoint = '/mnt/knots'
@@ -18,6 +19,7 @@ export const uiHostId = 'main'
 export const stratumHostId = 'mining'
 export const uiInterfaceId = 'ui'
 export const stratumInterfaceId = 'stratum'
+export const stratumV2InterfaceId = 'stratum-v2'
 
 /**
  * bitcoind's RPC endpoint over the LXC bridge, as a URL. Routed through

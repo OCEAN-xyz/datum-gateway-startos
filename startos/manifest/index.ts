@@ -3,9 +3,9 @@ import { long, short } from './i18n'
 
 export const manifest = setupManifest({
   id: 'datum',
-  title: 'Datum Gateway',
+  title: 'Datum Gateway SV2 (⚠️ Experimental)',
   license: 'mit',
-  packageRepo: 'https://github.com/Start9Labs/datum-gateway-startos',
+  packageRepo: 'https://github.com/ocean-xyz/datum-gateway-startos',
   upstreamRepo: 'https://github.com/ocean-xyz/datum-gateway',
   marketingUrl: 'https://ocean.xyz',
   donationUrl: null,

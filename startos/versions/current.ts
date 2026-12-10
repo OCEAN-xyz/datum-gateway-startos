@@ -1,21 +1,27 @@
 import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 
 export const current = VersionInfo.of({
-  version: '0.5.1-beta:3',
+  version: '#experimental:0.5.1-beta:3',
   releaseNotes: {
     en_US:
-      'Removed the Trust PROXY option from Stratum Server Settings, which has no use on StartOS. Installs that had it set are returned to the default.',
+      'Add support for SV2, this release is experimental please use it with caution.',
     es_ES:
-      'Se eliminó la opción Trust PROXY de Stratum Server Settings, que no tiene uso en StartOS. Las instalaciones que la tenían configurada vuelven al valor predeterminado.',
+      'Se ha añadido compatibilidad con SV2. Esta versión es experimental, así que úsala con precaución.',
     de_DE:
-      'Die Option Trust PROXY wurde aus Stratum Server Settings entfernt, da sie unter StartOS keinen Nutzen hat. Installationen, die sie gesetzt hatten, werden auf den Standardwert zurückgesetzt.',
+      'SV2 wird jetzt unterstützt. Diese Version ist experimentell. Verwenden Sie sie bitte mit Vorsicht.',
     pl_PL:
-      'Usunięto opcję Trust PROXY z Stratum Server Settings, która nie ma zastosowania w StartOS. Instalacje, w których była ustawiona, wracają do wartości domyślnej.',
+      'Dodano obsługę SV2. Ta wersja jest eksperymentalna. Zachowaj ostrożność podczas jej używania.',
     fr_FR:
-      "Suppression de l'option Faire confiance à PROXY des Réglages du serveur Stratum, sans utilité sur StartOS. Les installations qui l'avaient définie reviennent à la valeur par défaut.",
+      'Cette version prend désormais en charge SV2. Elle est expérimentale, utilisez-la avec prudence.',
   },
   migrations: {
     up: async () => {},
     down: IMPOSSIBLE,
+    other: {
+      ['*']: {
+        up: async () => {},
+        down: async () => {},
+      },
+    },
   },
 })

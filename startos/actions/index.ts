@@ -6,6 +6,7 @@ import { datumConfig } from './config/datum'
 import { loggerConfig } from './config/logger'
 import { miningConfig } from './config/mining'
 import { stratumConfig } from './config/stratum'
+import { stratumV2Config } from './config/stratum_v2'
 import { resetPassword } from './resetPassword'
 
 export const actions = sdk.Actions.of()
@@ -13,6 +14,7 @@ export const actions = sdk.Actions.of()
   .addAction(autoconfigPoolAddress)
   .addAction(bitcoindConfig)
   .addAction(stratumConfig)
+  .addAction(stratumV2Config)
   .addAction(miningConfig)
   .addAction(apiConfig)
   .addAction(loggerConfig)
